@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Familiar — Your AI Social Presence</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0a0a0f;
+      --surface: #12121a;
+      --border: #1e1e2e;
+      --accent: #7c3aed;
+      --accent2: #2563eb;
+      --text: #e2e8f0;
+      --muted: #64748b;
+      --green: #22c55e;
+      --red: #ef4444;
+      --yellow: #f59e0b;
+    }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+    /* Nav */
+    nav { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 24px; height: 56px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; }
+    .logo { font-size: 20px; font-weight: 700; background: linear-gradient(135deg, #7c3aed, #2563eb); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .nav-tabs { display: flex; gap: 4px; }
+    .nav-tab { padding: 6px 14px; border-radius: 8px; cursor: pointer; font-size: 14px; color: var(--muted); border: none; background: none; transition: all 0.15s; }
+    .nav-tab.active { background: var(--border); color: var(--text); }
+    .nav-tab:hover { color: var(--text); }
+
+    /* Layout */
+    .container { max-width: 960px; margin: 0 auto; padding: 24px 16px; }
+    .page { display: none; }
+    .page.active { display: block; }
+
+    /* Cards */
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+    .card-title { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 16px; }
+
+    /* Stats grid */
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 24px; }
+    .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; text-align: center; }
+    .stat-value { font-size: 28px; font-weight: 700; margin-bottom: 4px; }
+    .stat-label { font-size: 12px; color: var(--muted); }
+
+    /* Status dot */
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+    .dot.green { background: var(--green); box-shadow: 0 0 6px var(--green); }
+    .dot.yellow { background: var(--yellow); }
+    .dot.red { background: var(--red); }
+
+    /* Queue items */
+    .queue-item { border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 10px; }
+    .queue-item-text { font-size: 14px; line-height: 1.5; margin-bottom: 10px; }
+    .queue-item-meta { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+    .queue-actions { display: flex; gap: 8px; }
+    .btn { padding: 7px 14px; border-radius: 8px; border: none; cursor: pointer; font-size: 13px; font-weight: 500; transition: all 0.15s; }
+    .btn-approve { background: #14532d; color: var(--green); }
+    .btn-approve:hover { background: #166534; }
+    .btn-reject { background: #450a0a; color: var(--red); }
+    .btn-reject:hover { background: #7f1d1d; }
+    .btn-primary { background: var(--accent); color: white; }
+    .btn-primary:hover { background: #6d28d9; }
+    .btn-secondary { background: var(--border); color: var(--text); }
+
+    /* Forms */
+    .form-group { margin-bottom: 16px; }
+    label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+    input, textarea, select { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; font-size: 14px; color: var(--text); outline: none; font-family: inherit; }
+    input:focus, textarea:focus { border-color: var(--accent); }
+    textarea { resize: vertical; min-height: 80px; }
+
+    /* Toggle */
+    .toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--border); }
+    .toggle-row:last-child { border-bottom: none; }
+    .toggle-info { flex: 1; }
+    .toggle-title { font-size: 14px; margin-bottom: 2px; }
+    .toggle-desc { font-size: 12px; color: var(--muted); }
+    .toggle { position: relative; width: 44px; height: 24px; flex-shrink: 0; }
+    .toggle input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; inset: 0; background: var(--border); border-radius: 24px; cursor: pointer; transition: 0.2s; }
+    .slider:before { content: ''; position: absolute; width: 18px; height: 18px; left: 3px; bottom: 3px; background: white; border-radius: 50%; transition: 0.2s; }
+    input:checked + .slider { background: var(--accent); }
+    input:checked + .slider:before { transform: translateX(20px); }
+
+    /* Mode badge */
+    .badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 500; }
+    .badge-auto { background: #14532d; color: var(--green); }
+    .badge-approval { background: #1e3a5f; color: #60a5fa; }
+
+    /* Empty state */
+    .empty { text-align: center; padding: 48px 24px; color: var(--muted); }
+    .empty-icon { font-size: 48px; margin-bottom: 16px; }
+    .empty-text { font-size: 15px; }
+
+    /* Add tweet form */
+    .add-form { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+    .char-count { font-size: 12px; color: var(--muted); text-align: right; margin-top: 4px; }
+    .char-count.warn { color: var(--yellow); }
+    .char-count.over { color: var(--red); }
+
+    /* User selector */
+    .user-selector { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 24px; }
+    .user-chip { flex-shrink: 0; padding: 8px 16px; border-radius: 20px; border: 1px solid var(--border); cursor: pointer; font-size: 13px; background: var(--surface); transition: all 0.15s; }
+    .user-chip.active { border-color: var(--accent); background: rgba(124,58,237,0.1); color: var(--accent); }
+
+    /* Section header */
+    .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+    .section-title { font-size: 16px; font-weight: 600; }
+
+    /* Tabs */
+    .tab-bar { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 20px; }
+    .tab { padding: 10px 16px; font-size: 14px; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+    .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+    /* Log items */
+    .log-item { border-bottom: 1px solid var(--border); padding: 12px 0; }
+    .log-item:last-child { border-bottom: none; }
+    .log-text { font-size: 14px; margin-bottom: 4px; }
+    .log-meta { font-size: 12px; color: var(--muted); }
+
+    /* Onboarding */
+    .onboarding { max-width: 520px; margin: 40px auto; }
+    .onboarding h1 { font-size: 28px; font-weight: 700; margin-bottom: 8px; }
+    .onboarding p { color: var(--muted); margin-bottom: 32px; line-height: 1.6; }
+    .steps { display: flex; gap: 8px; margin-bottom: 32px; }
+    .step-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border); }
+    .step-dot.active { background: var(--accent); }
+    .step-dot.done { background: var(--green); }
+
+    @media (max-width: 600px) {
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      nav { padding: 0 12px; }
+      .nav-tabs { gap: 2px; }
+      .nav-tab { padding: 6px 10px; font-size: 13px; }
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">⚡ Familiar</div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showPage('dashboard')">Dashboard</button>
+    <button class="nav-tab" onclick="showPage('queue')">Queue</button>
+    <button class="nav-tab" onclick="showPage('activity')">Activity</button>
+    <button class="nav-tab" onclick="showPage('settings')">Settings</button>
+  </div>
+  <a href="/logout" style="font-size:13px;color:#64748b;text-decoration:none;padding:6px 12px;border-radius:8px;border:1px solid #1e1e2e;" onmouseover="this.style.color='#e2e8f0'" onmouseout="this.style.color='#64748b'">Sign out</a>
+</nav>
+
+<!-- DASHBOARD -->
+<div id="page-dashboard" class="page active">
+  <div class="container">
+    <div id="user-selector" class="user-selector"></div>
+
+    <div id="stats-grid" class="stats-grid">
+      <div class="stat">
+        <div class="stat-value" id="stat-tweets">—</div>
+        <div class="stat-label">Tweets Today</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value" id="stat-memes">—</div>
+        <div class="stat-label">Memes Today</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value" id="stat-replies">—</div>
+        <div class="stat-label">Replies Today</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value" id="stat-queued">—</div>
+        <div class="stat-label">Queued</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Status</div>
+      <div class="toggle-row">
+        <div class="toggle-info">
+          <div class="toggle-title">Familiar Status</div>
+          <div class="toggle-desc" id="status-desc">Checking...</div>
+        </div>
+        <span id="status-badge" class="badge badge-approval">Loading</span>
+      </div>
+      <div class="toggle-row">
+        <div class="toggle-info">
+          <div class="toggle-title"><span class="dot" id="daemon-dot"></span>Background Daemon</div>
+          <div class="toggle-desc">Watching mentions, processing queue</div>
+        </div>
+        <span id="daemon-status" style="font-size:13px;color:var(--muted)">—</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">⚡ Approval Queue</div>
+      <div id="approval-list">
+        <div class="empty"><div class="empty-icon">✅</div><div class="empty-text">Nothing waiting for approval</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- QUEUE -->
+<div id="page-queue" class="page">
+  <div class="container">
+    <div class="tab-bar">
+      <div class="tab active" onclick="switchQueueTab('tweets')">Tweets</div>
+      <div class="tab" onclick="switchQueueTab('memes')">Memes</div>
+    </div>
+
+    <div class="add-form" id="add-tweet-form">
+      <div class="card-title">Add to Queue</div>
+      <div class="form-group">
+        <textarea id="new-tweet-text" placeholder="What do you want to say?" oninput="updateCharCount(this)"></textarea>
+        <div class="char-count" id="char-count">0 / 280</div>
+      </div>
+      <div class="form-group">
+        <input id="new-tweet-reply" placeholder="Reply to tweet ID (optional)">
+      </div>
+      <button class="btn btn-primary" onclick="addTweetToQueue()">Add to Queue</button>
+    </div>
+
+    <div class="section-header">
+      <div class="section-title" id="queue-section-title">Pending Tweets</div>
+    </div>
+    <div id="queue-list"></div>
+  </div>
+</div>
+
+<!-- ACTIVITY -->
+<div id="page-activity" class="page">
+  <div class="container">
+    <div class="tab-bar">
+      <div class="tab active" onclick="switchActivityTab('tweets')">Tweets</div>
+      <div class="tab" onclick="switchActivityTab('replies')">Replies</div>
+    </div>
+    <div id="activity-list"></div>
+  </div>
+</div>
+
+<!-- SETTINGS -->
+<div id="page-settings" class="page">
+  <div class="container">
+    <div class="card">
+      <div class="card-title">Add New User</div>
+      <div class="form-group">
+        <label>Display Name</label>
+        <input id="new-name" placeholder="e.g. Crypto Katie">
+      </div>
+      <div class="form-group">
+        <label>X Handle (without @)</label>
+        <input id="new-handle" placeholder="e.g. katie_aint_here">
+      </div>
+      <div class="form-group">
+        <label>Topics (comma separated)</label>
+        <input id="new-topics" placeholder="crypto, AI, Solana, meme coins">
+      </div>
+      <div class="form-group">
+        <label>Voice / Style</label>
+        <textarea id="new-voice" placeholder="direct, crypto-native, dark humor, punchy under 200 chars"></textarea>
+      </div>
+      <button class="btn btn-primary" onclick="createNewUser()">Create Familiar</button>
+    </div>
+
+    <div class="card" id="user-settings-card" style="display:none">
+      <div class="card-title">Posting Settings</div>
+      <div class="toggle-row">
+        <div class="toggle-info">
+          <div class="toggle-title">Auto Mode</div>
+          <div class="toggle-desc">Post without approval. Use once you trust it.</div>
+        </div>
+        <label class="toggle">
+          <input type="checkbox" id="toggle-auto" onchange="updateSetting('autoMode', this.checked)">
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="toggle-row">
+        <div class="toggle-info">
+          <div class="toggle-title">Approval Mode</div>
+          <div class="toggle-desc">Review all posts before they go live.</div>
+        </div>
+        <label class="toggle">
+          <input type="checkbox" id="toggle-approval" onchange="updateSetting('approvalMode', this.checked)">
+          <span class="slider"></span>
+        </label>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = '/api';
+let currentUserId = null;
+let users = [];
+let currentQueueTab = 'tweets';
+let currentActivityTab = 'tweets';
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+
+async function init() {
+  await loadUsers();
+  if (users.length > 0) {
+    selectUser(users[0].id);
+  }
+  setInterval(refresh, 10000); // auto-refresh every 10s
+}
+
+async function loadUsers() {
+  try {
+    const res = await fetch(`${API}/users`);
+    users = await res.json();
+    renderUserSelector();
+  } catch (e) {
+    console.error('API not reachable:', e.message);
+  }
+}
+
+function renderUserSelector() {
+  const el = document.getElementById('user-selector');
+  if (users.length <= 1) { el.style.display = 'none'; return; }
+  el.innerHTML = users.map(u => `
+    <div class="user-chip ${u.id === currentUserId ? 'active' : ''}" onclick="selectUser('${u.id}')">
+      @${u.handle || u.name}
+    </div>
+  `).join('');
+}
+
+function selectUser(id) {
+  currentUserId = id;
+  renderUserSelector();
+  refresh();
+  loadSettings();
+}
+
+async function refresh() {
+  if (!currentUserId) return;
+  await Promise.all([
+    loadStats(),
+    loadApprovalQueue(),
+    loadQueue(),
+    loadActivity(),
+  ]);
+}
+
+// ─── Stats ────────────────────────────────────────────────────────────────────
+
+async function loadStats() {
+  if (!currentUserId) return;
+  try {
+    const res = await fetch(`${API}/users/${currentUserId}/stats`);
+    const stats = await res.json();
+    document.getElementById('stat-tweets').textContent = `${stats.tweetsToday}/3`;
+    document.getElementById('stat-memes').textContent = `${stats.memesToday}/2`;
+    document.getElementById('stat-replies').textContent = `${stats.repliesToday}/10`;
+    document.getElementById('stat-queued').textContent = stats.tweetsPending + stats.memesPending;
+
+    const user = users.find(u => u.id === currentUserId);
+    if (user) {
+      const badge = document.getElementById('status-badge');
+      const desc = document.getElementById('status-desc');
+      if (user.mode === 'auto') {
+        badge.textContent = 'AUTO';
+        badge.className = 'badge badge-auto';
+        desc.textContent = 'Posting automatically — no approval needed';
+      } else {
+        badge.textContent = 'APPROVAL';
+        badge.className = 'badge badge-approval';
+        desc.textContent = 'Review posts before they go live';
+      }
+      const daemonDot = document.getElementById('daemon-dot');
+      daemonDot.className = 'dot green';
+      document.getElementById('daemon-status').textContent = 'Running';
+    }
+  } catch {}
+}
+
+// ─── Approval queue ───────────────────────────────────────────────────────────
+
+async function loadApprovalQueue() {
+  if (!currentUserId) return;
+  try {
+    const res = await fetch(`${API}/users/${currentUserId}/approval`);
+    const items = await res.json();
+    const el = document.getElementById('approval-list');
+
+    if (!items.length) {
+      el.innerHTML = '<div class="empty"><div class="empty-icon">✅</div><div class="empty-text">Nothing waiting for approval</div></div>';
+      return;
+    }
+
+    el.innerHTML = items.map(item => `
+      <div class="queue-item" id="approval-${item.id}">
+        <div class="queue-item-text">${escHtml(item.text || item.replyText || '')}</div>
+        <div class="queue-item-meta">${item.type || 'tweet'} · queued ${timeAgo(item.addedAt || item.queuedAt)}</div>
+        <div class="queue-actions">
+          <button class="btn btn-approve" onclick="approve('${item.id}')">✅ Approve</button>
+          <button class="btn btn-reject" onclick="reject('${item.id}')">✗ Reject</button>
+        </div>
+      </div>
+    `).join('');
+  } catch {}
+}
+
+async function approve(itemId) {
+  await fetch(`${API}/users/${currentUserId}/approval/${itemId}/approve`, { method: 'POST' });
+  document.getElementById(`approval-${itemId}`)?.remove();
+  refresh();
+}
+
+async function reject(itemId) {
+  await fetch(`${API}/users/${currentUserId}/approval/${itemId}/reject`, { method: 'POST' });
+  document.getElementById(`approval-${itemId}`)?.remove();
+}
+
+// ─── Queue ────────────────────────────────────────────────────────────────────
+
+async function loadQueue() {
+  if (!currentUserId) return;
+  try {
+    const res = await fetch(`${API}/users/${currentUserId}/queue/${currentQueueTab}`);
+    const data = await res.json();
+    const pending = (data.items || []).filter(i => !i.posted && !i.skip);
+    const el = document.getElementById('queue-list');
+    document.getElementById('queue-section-title').textContent = `Pending ${currentQueueTab === 'tweets' ? 'Tweets' : 'Memes'} (${pending.length})`;
+
+    if (!pending.length) {
+      el.innerHTML = '<div class="empty"><div class="empty-icon">📭</div><div class="empty-text">Queue is empty</div></div>';
+      return;
+    }
+
+    el.innerHTML = pending.map(item => `
+      <div class="queue-item">
+        <div class="queue-item-text">${escHtml(item.text)}</div>
+        <div class="queue-item-meta">
+          ${item.scheduledAt ? '🕐 ' + new Date(item.scheduledAt).toLocaleString() : '⚡ Post when ready'}
+          ${item.replyTo ? ' · Reply to ' + item.replyTo : ''}
+          ${item.approved ? ' · ✅ Approved' : ''}
+        </div>
+      </div>
+    `).join('');
+  } catch {}
+}
+
+function switchQueueTab(tab) {
+  currentQueueTab = tab;
+  document.querySelectorAll('#page-queue .tab').forEach((t, i) => {
+    t.className = 'tab' + (['tweets','memes'][i] === tab ? ' active' : '');
+  });
+  document.getElementById('add-tweet-form').style.display = tab === 'tweets' ? 'block' : 'none';
+  loadQueue();
+}
+
+async function addTweetToQueue() {
+  const text = document.getElementById('new-tweet-text').value.trim();
+  const replyTo = document.getElementById('new-tweet-reply').value.trim();
+  if (!text || !currentUserId) return;
+
+  await fetch(`${API}/users/${currentUserId}/queue/tweets`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text, replyTo: replyTo || null, source: 'dashboard' }),
+  });
+
+  document.getElementById('new-tweet-text').value = '';
+  document.getElementById('new-tweet-reply').value = '';
+  document.getElementById('char-count').textContent = '0 / 280';
+  loadQueue();
+}
+
+// ─── Activity ────────────────────────────────────────────────────────────────
+
+async function loadActivity() {
+  if (!currentUserId) return;
+  try {
+    const logType = currentActivityTab === 'tweets' ? 'tweets' : 'replies';
+    const res = await fetch(`${API}/users/${currentUserId}/logs/${logType}`);
+    const data = await res.json();
+    const entries = (data.tweets || data.replies || []).slice(-20).reverse();
+    const el = document.getElementById('activity-list');
+
+    if (!entries.length) {
+      el.innerHTML = '<div class="empty"><div class="empty-icon">📊</div><div class="empty-text">No activity yet</div></div>';
+      return;
+    }
+
+    el.innerHTML = entries.map(e => `
+      <div class="log-item">
+        <div class="log-text">${escHtml(e.text || e.replyText || '')}</div>
+        <div class="log-meta">${timeAgo(e.postedAt || e.repliedAt)} · ID: ${e.id || e.replyId || '—'}</div>
+      </div>
+    `).join('');
+  } catch {}
+}
+
+function switchActivityTab(tab) {
+  currentActivityTab = tab;
+  document.querySelectorAll('#page-activity .tab').forEach((t, i) => {
+    t.className = 'tab' + (['tweets','replies'][i] === tab ? ' active' : '');
+  });
+  loadActivity();
+}
+
+// ─── Settings ────────────────────────────────────────────────────────────────
+
+async function loadSettings() {
+  if (!currentUserId) return;
+  document.getElementById('user-settings-card').style.display = 'block';
+  const user = users.find(u => u.id === currentUserId);
+  if (!user) return;
+  document.getElementById('toggle-auto').checked = user.mode === 'auto';
+  document.getElementById('toggle-approval').checked = user.mode !== 'auto';
+}
+
+async function updateSetting(key, value) {
+  if (!currentUserId) return;
+  const patch = { settings: {} };
+  patch.settings[key] = value;
+  if (key === 'autoMode' && value) patch.settings.approvalMode = false;
+  if (key === 'approvalMode' && value) patch.settings.autoMode = false;
+  await fetch(`${API}/users/${currentUserId}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(patch),
+  });
+  await loadUsers();
+  loadSettings();
+  loadStats();
+}
+
+async function createNewUser() {
+  const name = document.getElementById('new-name').value.trim();
+  const handle = document.getElementById('new-handle').value.trim();
+  const topics = document.getElementById('new-topics').value.split(',').map(t => t.trim()).filter(Boolean);
+  const voice = document.getElementById('new-voice').value.trim();
+  if (!name) return alert('Name is required');
+
+  const res = await fetch(`${API}/users`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, handle, topics: topics.length ? topics : ['crypto','AI'], voice }),
+  });
+  const user = await res.json();
+  await loadUsers();
+  selectUser(user.id);
+  showPage('dashboard');
+}
+
+// ─── Navigation ───────────────────────────────────────────────────────────────
+
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById(`page-${name}`).classList.add('active');
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.nav-tab')[['dashboard','queue','activity','settings'].indexOf(name)]?.classList.add('active');
+  refresh();
+}
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+function updateCharCount(el) {
+  const len = el.value.length;
+  const cc = document.getElementById('char-count');
+  cc.textContent = `${len} / 280`;
+  cc.className = 'char-count' + (len > 260 ? ' warn' : '') + (len > 280 ? ' over' : '');
+}
+
+function timeAgo(ts) {
+  if (!ts) return '—';
+  const diff = Date.now() - new Date(ts).getTime();
+  if (diff < 60000) return 'just now';
+  if (diff < 3600000) return Math.floor(diff / 60000) + 'm ago';
+  if (diff < 86400000) return Math.floor(diff / 3600000) + 'h ago';
+  return Math.floor(diff / 86400000) + 'd ago';
+}
+
+function escHtml(str) {
+  return (str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+init();
+</script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+users/*/queue.json
+users/*/data.json
+node_modules/
+.env
+*.log

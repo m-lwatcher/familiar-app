@@ -1,0 +1,12 @@
+{
+  "items": [
+    {
+      "id": "tweets-1774662360028",
+      "text": "test tweet from dashboard",
+      "source": "dashboard",
+      "posted": false,
+      "skip": false,
+      "queuedAt": "2026-03-28T01:46:00.028Z"
+    }
+  ]
+}

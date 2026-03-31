@@ -1,0 +1,45 @@
+{
+  "id": "38c1a263179d",
+  "createdAt": "2026-03-28T01:36:47.836Z",
+  "profile": {
+    "name": "Katie",
+    "handle": "katie_aint_here",
+    "timezone": "America/Chicago"
+  },
+  "personality": {
+    "voice": "direct, curious, no fluff",
+    "topics": [
+      "crypto",
+      "AI",
+      "tech"
+    ],
+    "avoid": [
+      "politics",
+      "religion"
+    ],
+    "style": "punchy tweets under 200 chars, no hashtag spam"
+  },
+  "xApi": {
+    "consumerKey": "",
+    "consumerSecret": "",
+    "accessToken": "",
+    "accessTokenSecret": "",
+    "bearerToken": "",
+    "myUserId": "",
+    "myHandle": ""
+  },
+  "settings": {
+    "maxTweetsPerDay": 3,
+    "maxMemesPerDay": 2,
+    "maxRepliesPerDay": 10,
+    "quietStartHour": 0,
+    "quietEndHour": 8,
+    "approvalMode": true,
+    "autoMode": false
+  },
+  "status": {
+    "active": true,
+    "lastSeen": null,
+    "daemonPid": null
+  }
+}
